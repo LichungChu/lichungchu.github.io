@@ -171,6 +171,7 @@
   .foot-small a{color:var(--brown);text-decoration:none;font-weight:500;border-bottom:1px dotted var(--accent)}
   .foot-small a:hover{color:var(--brown-deep);border-bottom-style:solid}
   .foot-small .sep{margin:0 5px;color:var(--line)}
+  .gl-status{margin-top:8px;font-size:12.5px;color:var(--ink-soft);line-height:1.6;word-break:break-all}
   .back-link{
     display:inline-flex;align-items:center;gap:4px;background:none;border:none;color:var(--brown);
     font-size:13.5px;font-weight:700;cursor:pointer;padding:8px 4px;min-height:40px;font-family:inherit;margin-bottom:4px;
@@ -221,7 +222,6 @@
   </footer>
 </div>
 
-<div id="gl-status" style="display:none" aria-hidden="true"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4/dist/maplibre-gl.js"></script>
 <script>
@@ -324,13 +324,14 @@ function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
 
 
 
+var __glStatusText = "";
 function allCollectionsHtml(){
   var h = '<div class="foot-small">看全部收藏：';
   FOOT_LINKS.forEach(function(l, i){
     if(i>0) h += '<span class="sep">·</span>';
     h += '<a href="'+l.u+'" target="_blank" rel="noopener">'+l.t+'</a>';
   });
-  return h + '</div>';
+  return h + '</div><div class="gl-status" id="gl-status">' + esc(__glStatusText) + '</div>';
 }
 function footHtml(){
   return '<div class="panel-foot">' + allCollectionsHtml() + '</div>';
@@ -678,9 +679,12 @@ var engine = null;            /* "gl" | "leaflet" */
 var glMap = null, glReady = false, glFailed = false, glLoadTimer = null;
 var glTwMarkers = [], glWorldMarkers = [];
 
-/* ---- hidden diagnostic marker (#gl-status): "maplibre-ok" on GL success,
-   "fallback: <reason>" when any step fails back to Leaflet + Esri ---- */
+/* ---- visible diagnostic marker (#gl-status, at the bottom of the side
+   panel): "maplibre-ok" on GL success, "fallback: <reason>" (reason capped
+   at 140 chars) when any step fails back to Leaflet + Esri ---- */
 function setGlStatus(t){
+  if(t && t.indexOf("fallback: ") === 0) t = "fallback: " + t.slice(10, 150);
+  __glStatusText = t;
   var el = document.getElementById("gl-status");
   if(el) el.textContent = t;
 }
