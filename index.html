@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4/dist/maplibre-gl.css" />
 <style>
   :root{
     --cream:#faf5ec; --paper:#fffdf8; --paper2:#f5ecdc;
@@ -221,8 +221,9 @@
   </footer>
 </div>
 
+<div id="gl-status" style="display:none" aria-hidden="true"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4/dist/maplibre-gl.js"></script>
 <script>
 var NOTION_BASE = "https://app.notion.com/p/";
 var REGIONS = {
@@ -677,6 +678,18 @@ var engine = null;            /* "gl" | "leaflet" */
 var glMap = null, glReady = false, glFailed = false, glLoadTimer = null;
 var glTwMarkers = [], glWorldMarkers = [];
 
+/* ---- hidden diagnostic marker (#gl-status): "maplibre-ok" on GL success,
+   "fallback: <reason>" when any step fails back to Leaflet + Esri ---- */
+function setGlStatus(t){
+  var el = document.getElementById("gl-status");
+  if(el) el.textContent = t;
+}
+function glErrMsg(e){
+  if(!e) return "unknown error";
+  if(e.message) return e.message;
+  try{ return String(e); }catch(_){ return "unknown error"; }
+}
+
 /* ---- shared chrome (title / hint / legend) ---- */
 function setMapChrome(v){
   document.getElementById("map-title").textContent = (v === "taiwan") ? "台 灣" : "世 界";
@@ -813,8 +826,9 @@ function glApplyMode(v, instant){
 }
 
 /* ---- fallback ---- */
-function fallbackToLeaflet(){
+function fallbackToLeaflet(reason){
   if(engine === "leaflet" || glFailed && engine) return;
+  setGlStatus("fallback: " + (reason ? reason : "unknown error"));
   glFailed = true; engine = "leaflet";
   if(glLoadTimer){ clearTimeout(glLoadTimer); glLoadTimer = null; }
   if(glMap){ try{ glMap.remove(); }catch(e){} glMap = null; glReady = false; }
@@ -837,10 +851,10 @@ function initGlMap(style){
       maxZoom: 19,
       attributionControl: { compact: true }
     });
-  }catch(e){ fallbackToLeaflet(); return; }
+  }catch(e){ fallbackToLeaflet(glErrMsg(e)); return; }
   glMap.addControl(new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }), "bottom-right");
-  glLoadTimer = setTimeout(function(){ if(!glReady) fallbackToLeaflet(); }, 15000);
-  glMap.on("error", function(){ if(!glReady) fallbackToLeaflet(); });
+  glLoadTimer = setTimeout(function(){ if(!glReady) fallbackToLeaflet("GL map load timeout (15s)"); }, 15000);
+  glMap.on("error", function(ev){ if(!glReady) fallbackToLeaflet(ev && ev.error ? glErrMsg(ev.error) : "map error"); });
   glMap.on("load", function(){
     if(glFailed) return;
     if(glLoadTimer){ clearTimeout(glLoadTimer); glLoadTimer = null; }
@@ -882,24 +896,28 @@ function initGlMap(style){
         glMap.getCanvas().style.cursor = hot ? "pointer" : "";
       });
       glApplyMode(state.view, true);
-    }catch(e){ fallbackToLeaflet(); }
+      setGlStatus("maplibre-ok");
+    }catch(e){ fallbackToLeaflet(glErrMsg(e)); }
   });
 }
 
 function initMapSmart(){
-  var supported = false;
-  try{ supported = (typeof maplibregl !== "undefined") && maplibregl.supported(); }catch(e){ supported = false; }
-  if(!supported){ fallbackToLeaflet(); return; }
+  var supported = false, supportErr = null;
+  try{
+    if(typeof maplibregl === "undefined") throw new Error("maplibregl undefined");
+    supported = maplibregl.supported();
+  }catch(e){ supported = false; supportErr = e; }
+  if(!supported){ fallbackToLeaflet(supportErr ? glErrMsg(supportErr) : "WebGL not supported (maplibregl.supported() returned false)"); return; }
   var done = false;
   var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
-  var timer = setTimeout(function(){ if(ctl) ctl.abort(); if(!done){ done = true; fallbackToLeaflet(); } }, 12000);
+  var timer = setTimeout(function(){ if(ctl) ctl.abort(); if(!done){ done = true; fallbackToLeaflet("style fetch timeout (12s)"); } }, 12000);
   fetch(MAPTILER_STYLE_URL, ctl ? { signal: ctl.signal } : {})
     .then(function(res){ if(!res.ok) throw new Error("style " + res.status); return res.json(); })
     .then(function(style){
       if(done) return; done = true; clearTimeout(timer);
       initGlMap(localizeStyle(style));
     })
-    .catch(function(){ if(!done){ done = true; clearTimeout(timer); fallbackToLeaflet(); } });
+    .catch(function(err){ if(!done){ done = true; clearTimeout(timer); fallbackToLeaflet(glErrMsg(err)); } });
 }
 
 /* Panel first — it must work even if the map cannot load */
