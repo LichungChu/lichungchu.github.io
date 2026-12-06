@@ -906,12 +906,9 @@ function initGlMap(style){
 }
 
 function initMapSmart(){
-  var supported = false, supportErr = null;
-  try{
-    if(typeof maplibregl === "undefined") throw new Error("maplibregl undefined");
-    supported = maplibregl.supported();
-  }catch(e){ supported = false; supportErr = e; }
-  if(!supported){ fallbackToLeaflet(supportErr ? glErrMsg(supportErr) : "WebGL not supported (maplibregl.supported() returned false)"); return; }
+  if(typeof maplibregl === "undefined"){ fallbackToLeaflet("maplibregl undefined"); return; }
+  /* No maplibregl.supported() pre-check: that API was removed in MapLibre GL v4.
+     Real WebGL failure surfaces when the map is created (try/catch + error event in initGlMap) and falls back there. */
   var done = false;
   var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
   var timer = setTimeout(function(){ if(ctl) ctl.abort(); if(!done){ done = true; fallbackToLeaflet("style fetch timeout (12s)"); } }, 12000);
