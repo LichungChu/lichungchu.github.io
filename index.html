@@ -188,7 +188,7 @@
     <div class="stats">
       <span class="stat"><b>2</b> 個國家</span>
       <span class="stat"><b>7</b> 個地區</span>
-      <span class="stat"><b>21</b> 篇回憶</span>
+      <span class="stat"><b>22</b> 篇回憶</span>
     </div>
   </header>
 
@@ -237,6 +237,7 @@ var REGIONS = {
     {d:"2026-01-24", t:"佐賀野仁", id:"3dc9f90271e1814e9f9cdefeb842a85c"}
   ]},
   "南投縣": { country:"台灣", items:[
+    {d:"2026-12-12", t:"郡大山", id:"4359f90271e18124902ac4437ea36495"},
     {d:"2026-11-14", t:"杉林溪", id:"4199f90271e181f3b3a6e503db082047"},
     {d:"2026-09-12", t:"杉林溪呼吸", id:"3dc9f90271e181fc99c6c41a622deaf6"},
     {d:"2026-08-29", t:"日月潭", id:"3dc9f90271e18196a50be26cf8569d7e"},
@@ -394,7 +395,7 @@ function renderPanelOverview(){
       });
     });
     var years = Object.keys(byYear).sort(function(a,b){ return b - a; });
-    h += '<div class="p-kicker">台 灣</div><h2>台灣的回憶</h2><p class="p-sub">6 個縣市 · 20 篇回憶 — 依年份收好，點一個縣市看內容</p>';
+    h += '<div class="p-kicker">台 灣</div><h2>台灣的回憶</h2><p class="p-sub">6 個縣市 · 21 篇回憶 — 依年份收好，點一個縣市看內容</p>';
     years.forEach(function(y){
       var total = 0;
       TAIWAN_ORDER.forEach(function(name){ if(byYear[y][name]) total += byYear[y][name].length; });
@@ -422,7 +423,7 @@ function renderPanelOverview(){
     TAIWAN_ORDER.forEach(function(name){ scopes[0].items = scopes[0].items.concat(REGIONS[name].items); });
     var allItems = [];
     scopes.forEach(function(s){ allItems = allItems.concat(s.items); });
-    h += '<div class="p-kicker">世 界</div><h2>我們去過的地方</h2><p class="p-sub">2 個國家 · 7 個地區 · 21 篇回憶 — 依年份收好</p>';
+    h += '<div class="p-kicker">世 界</div><h2>我們去過的地方</h2><p class="p-sub">2 個國家 · 7 個地區 · 22 篇回憶 — 依年份收好</p>';
     groupByYear(allItems).forEach(function(g){
       h += '<div class="year-group">' + yearHeadHtml(g.year, g.items.length) + '<div class="year-body rows">';
       scopes.forEach(function(s){
